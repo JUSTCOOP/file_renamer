@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Пакетное переименование файлов (ZIP)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            background: #f4f7fc;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            width: 100%;
+            max-width: 750px;
+            padding: 2.5rem 2rem;
+            transition: all 0.2s ease;
+        }
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.5px;
+        }
+        .subtitle {
+            color: #475569;
+            font-size: 1rem;
+            margin-bottom: 2rem;
+            border-left: 4px solid #3b82f6;
+            padding-left: 1rem;
+            background: #f8fafc;
+            border-radius: 0 12px 12px 0;
+            line-height: 1.4;
+        }
+        .upload-area {
+            background: #f1f5f9;
+            border: 2px dashed #cbd5e1;
+            border-radius: 24px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .upload-area:hover {
+            background: #e9eef3;
+            border-color: #94a3b8;
+        }
+        .upload-area.dragover {
+            background: #dbeafe;
+            border-color: #2563eb;
+        }
+        .upload-icon {
+            font-size: 2.8rem;
+            margin-bottom: 0.5rem;
+        }
+        .upload-text {
+            font-weight: 500;
+            color: #1e293b;
+        }
+        .upload-hint {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-top: 0.3rem;
+        }
+        #fileInput {
+            display: none;
+        }
+        .file-list-panel {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 1.2rem;
+            margin-bottom: 2rem;
+            border: 1px solid #e2e8f0;
+        }
+        .file-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        .file-count {
+            font-weight: 600;
+            color: #0f172a;
+            background: #e2e8f0;
+            padding: 0.25rem 0.9rem;
+            border-radius: 30px;
+            font-size: 0.9rem;
+        }
+        .clear-btn {
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            padding: 0.35rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .clear-btn:hover {
+            background: #fee2e2;
+            border-color: #f87171;
+            color: #b91c1c;
+        }
+        .file-items {
+            max-height: 200px;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            list-style: none;
+        }
+        .file-item {
+            background: white;
+            border-radius: 30px;
+            padding: 0.3rem 0.9rem;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        }
+        .file-item .name {
+            max-width: 180px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .file-item .ext {
+            font-weight: 600;
+            color: #3b82f6;
+            background: #eff6ff;
+            padding: 0.1rem 0.4rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+        }
+        .empty-files {
+            color: #94a3b8;
+            font-style: italic;
+            padding: 0.5rem 0;
+            text-align: center;
+            width: 100%;
+        }
+        .rename-config {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 1.25rem 1.5rem;
+        }
+        .base-name-label {
+            font-weight: 600;
+            color: #334155;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        #baseNameInput {
+            flex: 2;
+            min-width: 180px;
+            padding: 0.7rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.2s;
+            background: #f9fafb;
+        }
+        #baseNameInput:focus {
+            border-color: #3b82f6;
+            background: white;
+        }
+        .digit-selector {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #f1f5f9;
+            padding: 0.4rem 1rem;
+            border-radius: 30px;
+        }
+        .digit-selector label {
+            font-size: 0.9rem;
+            color: #334155;
+            font-weight: 500;
+        }
+        #digitCount {
+            width: 70px;
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            font-weight: 600;
+            background: white;
+        }
+        .preview-box {
+            background: #f1f5f9;
+            border-radius: 18px;
+            padding: 1rem 1.25rem;
+            margin: 1.5rem 0 1.8rem;
+            font-family: 'Fira Code', 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: #0f172a;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem 1.2rem;
+            border: 1px solid #d9e2ef;
+        }
+        .preview-label {
+            font-weight: 600;
+            color: #475569;
+            margin-right: 0.5rem;
+        }
+        .preview-name {
+            background: #ffffff;
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+            font-weight: 500;
+        }
+        .actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 0.85rem 1.8rem;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 1rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            letter-spacing: 0.3px;
+        }
+        .btn-primary {
+            background: #0f172a;
+            color: white;
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
+            flex: 1;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: #1e293b;
+            box-shadow: 0 12px 22px rgba(15, 23, 42, 0.25);
+            transform: translateY(-1px);
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        .message {
+            margin-top: 1.2rem;
+            font-size: 0.9rem;
+            color: #2563eb;
+            font-weight: 500;
+            text-align: center;
+            min-height: 24px;
+        }
+        @media (max-width: 500px) {
+            .card {
+                padding: 1.8rem;
+            }
+            .rename-config {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>
+        <span>📸🖼️</span> Переименование файлов
+    </h1>
+    <div class="subtitle">
+        Загрузите изображения или любые файлы · задайте базовое имя · номера через подчёркивание
+    </div>
+
+    <!-- Зона загрузки -->
+    <div class="upload-area" id="dropArea">
+        <div class="upload-icon">📂⬇️</div>
+        <div class="upload-text">Нажмите или перетащите файлы сюда</div>
+        <div class="upload-hint">Можно выбрать сразу несколько (изображения, документы и т.д.)</div>
+        <input type="file" id="fileInput" multiple>
+    </div>
+
+    <!-- Список загруженных файлов -->
+    <div class="file-list-panel" id="fileListPanel">
+        <div class="file-header">
+            <span class="file-count" id="fileCountDisplay">0 файлов</span>
+            <button class="clear-btn" id="clearFilesBtn" type="button">✕ Очистить</button>
+        </div>
+        <ul class="file-items" id="fileItemsContainer">
+            <li class="empty-files">Файлы не выбраны</li>
+        </ul>
+    </div>
+
+    <!-- Настройки переименования -->
+    <div class="rename-config">
+        <span class="base-name-label">🏷️ Базовое имя:</span>
+        <input type="text" id="baseNameInput" placeholder="например floor_base" value="floor_base" autocomplete="off">
+        <div class="digit-selector">
+            <label for="digitCount">🔢 Цифр:</label>
+            <input type="number" id="digitCount" value="3" min="1" max="8" step="1">
+        </div>
+    </div>
+
+    <!-- Предпросмотр первого имени -->
+    <div class="preview-box" id="previewBox">
+        <span class="preview-label">👀 Пример:</span>
+        <span class="preview-name" id="previewName">floor_base_001</span>
+        <span style="color:#64748b; font-size:0.8rem;">(если расширение .jpg)</span>
+    </div>
+
+    <!-- Кнопка скачивания ZIP -->
+    <div class="actions">
+        <button class="btn btn-primary" id="renameDownloadBtn" disabled>
+            ⬇️ Скачать ZIP с переименованными файлами
+        </button>
+    </div>
+    <div class="message" id="statusMessage"></div>
+</div>
+
+<!-- Подключаем client-zip с CDN -->
+<script type="module">
+    // Импортируем функцию downloadZip из CDN (jsDelivr)
+    import { downloadZip } from "https://cdn.jsdelivr.net/npm/client-zip@2.5.0/index.js";
+
+    // Делаем её доступной глобально для основного скрипта
+    window.downloadZip = downloadZip;
+</script>
+
+<script>
+    (function() {
+        // ---- DOM элементы ----
+        const dropArea = document.getElementById('dropArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileItemsContainer = document.getElementById('fileItemsContainer');
+        const fileCountDisplay = document.getElementById('fileCountDisplay');
+        const clearFilesBtn = document.getElementById('clearFilesBtn');
+        const baseNameInput = document.getElementById('baseNameInput');
+        const digitCountInput = document.getElementById('digitCount');
+        const previewNameSpan = document.getElementById('previewName');
+        const renameDownloadBtn = document.getElementById('renameDownloadBtn');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // ---- Состояние ----
+        let selectedFiles = [];
+
+        // ---- Вспомогательные функции ----
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return String(text).replace(/[&<>"']/g, m => map[m]);
+        }
+
+        function getFileWord(count) {
+            const mod10 = count % 10;
+            const mod100 = count % 100;
+            if (mod10 === 1 && mod100 !== 11) return 'файл';
+            if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'файла';
+            return 'файлов';
+        }
+
+        function getBaseName() {
+            let raw = baseNameInput.value.trim();
+            if (raw === '') return 'file';
+            raw = raw.replace(/\s+/g, '_').replace(/[^a-zA-Zа-яА-ЯёЁ0-9_\-]/g, '');
+            if (raw === '') return 'file';
+            raw = raw.replace(/_+$/, '');
+            return raw;
+        }
+
+        function getDigitCount() {
+            let val = parseInt(digitCountInput.value, 10);
+            if (isNaN(val) || val < 1) return 1;
+            if (val > 8) return 8;
+            return val;
+        }
+
+        function getExtension(filename) {
+            const dotIndex = filename.lastIndexOf('.');
+            return dotIndex > 0 ? filename.substring(dotIndex) : '';
+        }
+
+        function buildNumberedName(base, index, totalDigits) {
+            const numberStr = String(index).padStart(totalDigits, '0');
+            return `${base}_${numberStr}`;
+        }
+
+        function renderFileList() {
+            fileItemsContainer.innerHTML = '';
+            if (selectedFiles.length === 0) {
+                fileItemsContainer.innerHTML = '<li class="empty-files">Файлы не выбраны</li>';
+                fileCountDisplay.textContent = '0 файлов';
+                renameDownloadBtn.disabled = true;
+                updatePreview();
+                return;
+            }
+            fileCountDisplay.textContent = `${selectedFiles.length} ${getFileWord(selectedFiles.length)}`;
+            renameDownloadBtn.disabled = false;
+
+            selectedFiles.forEach((file) => {
+                const li = document.createElement('li');
+                li.className = 'file-item';
+                const dotIndex = file.name.lastIndexOf('.');
+                const nameWithoutExt = dotIndex > 0 ? file.name.substring(0, dotIndex) : file.name;
+                const ext = dotIndex > 0 ? file.name.substring(dotIndex) : '';
+                li.innerHTML = `
+                    <span class="name" title="${escapeHtml(file.name)}">${escapeHtml(nameWithoutExt)}</span>
+                    <span class="ext">${escapeHtml(ext || 'нет')}</span>
+                    <span style="font-size:0.7rem; color:#64748b;">(${formatFileSize(file.size)})</span>
+                `;
+                fileItemsContainer.appendChild(li);
+            });
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const base = getBaseName();
+            const digits = getDigitCount();
+            if (selectedFiles.length > 0) {
+                const firstFile = selectedFiles[0];
+                const ext = getExtension(firstFile.name);
+                previewNameSpan.textContent = buildNumberedName(base, 1, digits) + ext;
+            } else {
+                previewNameSpan.textContent = buildNumberedName(base || 'floor_base', 1, digits) + '.jpg';
+            }
+        }
+
+        function setFilesFromFileList(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            const newFiles = Array.from(fileList);
+            const existingKeys = new Set(selectedFiles.map(f => `${f.name}|${f.size}|${f.lastModified}`));
+            const addedFiles = newFiles.filter(f => !existingKeys.has(`${f.name}|${f.size}|${f.lastModified}`));
+            if (addedFiles.length > 0) {
+                selectedFiles = [...selectedFiles, ...addedFiles];
+                renderFileList();
+                showTemporaryMessage(`Добавлено файлов: ${addedFiles.length}`, 'success');
+            } else {
+                showTemporaryMessage('Эти файлы уже в списке.', 'info');
+            }
+        }
+
+        function clearAllFiles() {
+            if (selectedFiles.length === 0) return;
+            selectedFiles = [];
+            fileInput.value = '';
+            renderFileList();
+            showTemporaryMessage('Список файлов очищен.', 'info');
+        }
+
+        function showTemporaryMessage(text, type = 'info') {
+            statusMessage.textContent = text;
+            statusMessage.style.color = type === 'error' ? '#b91c1c' : '#2563eb';
+            setTimeout(() => {
+                if (statusMessage.textContent === text) {
+                    statusMessage.textContent = '';
+                }
+            }, 3000);
+        }
+
+        // ---- Главное: создание ZIP с переименованными файлами ----
+        async function renameAndDownloadZip() {
+            if (selectedFiles.length === 0) {
+                showTemporaryMessage('Нет файлов для обработки.', 'error');
+                return;
+            }
+            const base = getBaseName();
+            const digits = getDigitCount();
+            if (base === '') {
+                showTemporaryMessage('Введите корректное базовое имя.', 'error');
+                return;
+            }
+
+            // Проверяем, что библиотека client-zip загружена
+            if (typeof window.downloadZip !== 'function') {
+                showTemporaryMessage('Библиотека ещё загружается, попробуйте через секунду.', 'error');
+                return;
+            }
+
+            renameDownloadBtn.disabled = true;
+            renameDownloadBtn.textContent = '⏳ Создание ZIP...';
+            statusMessage.textContent = 'Подготовка архива...';
+
+            try {
+                // Формируем массив объектов для client-zip
+                const entries = [];
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    const file = selectedFiles[i];
+                    const ext = getExtension(file.name);
+                    const newBaseName = buildNumberedName(base, i + 1, digits);
+                    const newFileName = newBaseName + ext;
+
+                    entries.push({
+                        name: newFileName,
+                        lastModified: new Date(file.lastModified),
+                        input: file
+                    });
+                }
+
+                // Создаём ZIP (без сжатия, но это очень быстро)
+                const blob = await window.downloadZip(entries).blob();
+
+                // Скачиваем архив
+                const archiveName = `${base}_renamed_files.zip`;
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = archiveName;
+                document.body.appendChild(anchor);
+                anchor.click();
+                document.body.removeChild(anchor);
+                URL.revokeObjectURL(url);
+
+                statusMessage.textContent = `Готово! Архив "${archiveName}" скачан.`;
+                statusMessage.style.color = '#0f172a';
+            } catch (error) {
+                console.error(error);
+                showTemporaryMessage('Ошибка при создании архива: ' + error.message, 'error');
+            } finally {
+                renameDownloadBtn.disabled = false;
+                renameDownloadBtn.textContent = '⬇️ Скачать ZIP с переименованными файлами';
+            }
+        }
+
+        // ---- Обработчики событий ----
+        dropArea.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                setFilesFromFileList(e.target.files);
+            }
+            fileInput.value = '';
+        });
+
+        // Drag & drop
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropArea.classList.add('dragover');
+        });
+        dropArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dropArea.classList.remove('dragover');
+        });
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropArea.classList.remove('dragover');
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                setFilesFromFileList(e.dataTransfer.files);
+            }
+        });
+
+        clearFilesBtn.addEventListener('click', clearAllFiles);
+
+        baseNameInput.addEventListener('input', updatePreview);
+        digitCountInput.addEventListener('input', () => {
+            let val = parseInt(digitCountInput.value, 10);
+            if (isNaN(val)) val = 3;
+            digitCountInput.value = Math.min(8, Math.max(1, val));
+            updatePreview();
+        });
+        digitCountInput.addEventListener('blur', () => {
+            let val = parseInt(digitCountInput.value, 10);
+            if (isNaN(val) || val < 1) digitCountInput.value = 1;
+            else if (val > 8) digitCountInput.value = 8;
+            updatePreview();
+        });
+
+        renameDownloadBtn.addEventListener('click', renameAndDownloadZip);
+
+        // Инициализация
+        updatePreview();
+        renameDownloadBtn.disabled = true;
+    })();
+</script>
+</body>
+</html>
